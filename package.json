@@ -1,0 +1,47 @@
+{
+  "name": "@dxvapor/pi-splunk-cloud-logs",
+  "version": "1.0.0",
+  "description": "Pi coding agent extension for querying Splunk Cloud logs via REST API. Supports OAuth2 client credentials and bearer token auth.",
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "splunk",
+    "splunk-cloud",
+    "logs",
+    "observability"
+  ],
+  "author": "dxvapor",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dxvapor/pi-splunk-cloud-logs.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dxvapor/pi-splunk-cloud-logs/issues"
+  },
+  "homepage": "https://github.com/dxvapor/pi-splunk-cloud-logs#readme",
+  "pi": {
+    "extensions": [
+      "./extensions"
+    ]
+  },
+  "files": [
+    "extensions/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "peerDependencies": {
+    "@mariozechner/pi-coding-agent": "*",
+    "@sinclair/typebox": "*"
+  },
+  "devDependencies": {
+    "@mariozechner/pi-coding-agent": "*",
+    "@sinclair/typebox": "*",
+    "typescript": "^5.0.0"
+  }
+}
