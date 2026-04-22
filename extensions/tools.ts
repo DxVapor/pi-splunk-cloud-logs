@@ -30,7 +30,6 @@ function fmtResults(rows: Record<string, string>[], maxRows: number): string {
   const displayed = rows.slice(0, maxRows);
   const truncated = rows.length > maxRows;
 
-  // Build a compact text table
   const lines: string[] = [];
   for (const row of displayed) {
     lines.push(
@@ -103,9 +102,7 @@ export function registerTools(pi: ExtensionAPI, getConfig: () => SplunkConfig): 
       const latest = params.latestTime ?? "now";
       const max = params.maxResults ?? 100;
 
-      onUpdate?.({
-        content: [{ type: "text", text: `Creating search job…` }],
-      });
+      onUpdate?.({ content: [{ type: "text", text: "Creating search job…" }], details: {} });
 
       const sid = await createSearchJob(
         cfg,
@@ -120,17 +117,16 @@ export function registerTools(pi: ExtensionAPI, getConfig: () => SplunkConfig): 
 
       onUpdate?.({
         content: [{ type: "text", text: `Job created (sid=${sid}). Polling for completion…` }],
+        details: {},
       });
 
       const jobStatus = await waitForJob(cfg, sid, signal, (status) => {
         const pct = Math.round(status.doneProgress * 100);
         onUpdate?.({
           content: [
-            {
-              type: "text",
-              text: `[${pct}%] ${status.dispatchState} — scanned ${status.scanCount} events`,
-            },
+            { type: "text", text: `[${pct}%] ${status.dispatchState} — scanned ${status.scanCount} events` },
           ],
+          details: {},
         });
       });
 
@@ -143,7 +139,7 @@ export function registerTools(pi: ExtensionAPI, getConfig: () => SplunkConfig): 
           sid,
           status: jobStatus,
           resultCount: result.results.length,
-          results: result.results.slice(0, 500), // cap stored details
+          results: result.results.slice(0, 500),
         },
       };
     },
@@ -157,43 +153,28 @@ export function registerTools(pi: ExtensionAPI, getConfig: () => SplunkConfig): 
       "Run a quick synchronous SPL search against Splunk Cloud. " +
       "Best for narrow time ranges or real-time queries. " +
       "For large time ranges use splunk_search instead.",
-    promptSnippet:
-      "Run a fast synchronous SPL query against Splunk Cloud",
+    promptSnippet: "Run a fast synchronous SPL query against Splunk Cloud",
     parameters: Type.Object({
       query: Type.String({
-        description:
-          "SPL search query. E.g. 'index=main level=error | head 20'.",
+        description: "SPL search query. E.g. 'index=main level=error | head 20'.",
       }),
       earliestTime: Type.Optional(
-        Type.String({
-          description: "Earliest time. Defaults to -15m.",
-        })
+        Type.String({ description: "Earliest time. Defaults to -15m." })
       ),
       latestTime: Type.Optional(
-        Type.String({
-          description: "Latest time. Defaults to 'now'.",
-        })
+        Type.String({ description: "Latest time. Defaults to 'now'." })
       ),
       maxResults: Type.Optional(
-        Type.Number({
-          description: "Max results. Defaults to 100.",
-          minimum: 1,
-          maximum: 5000,
-        })
+        Type.Number({ description: "Max results. Defaults to 100.", minimum: 1, maximum: 5000 })
       ),
       app: Type.Optional(
-        Type.String({
-          description: "Splunk app context. Defaults to 'search'.",
-        })
+        Type.String({ description: "Splunk app context. Defaults to 'search'." })
       ),
     }),
 
     async execute(_toolCallId, params, signal, onUpdate) {
       const cfg = getConfig();
-
-      onUpdate?.({
-        content: [{ type: "text", text: "Running oneshot search…" }],
-      });
+      onUpdate?.({ content: [{ type: "text", text: "Running oneshot search…" }], details: {} });
 
       const rows = await oneshotSearch(
         cfg,
@@ -211,10 +192,7 @@ export function registerTools(pi: ExtensionAPI, getConfig: () => SplunkConfig): 
 
       return {
         content: [{ type: "text", text }],
-        details: {
-          resultCount: rows.length,
-          results: rows.slice(0, 500),
-        },
+        details: { resultCount: rows.length, results: rows.slice(0, 500) },
       };
     },
   });
@@ -234,10 +212,7 @@ export function registerTools(pi: ExtensionAPI, getConfig: () => SplunkConfig): 
       const indexes = await listIndexes(cfg, signal);
 
       if (indexes.length === 0) {
-        return {
-          content: [{ type: "text", text: "No indexes found." }],
-          details: { indexes: [] },
-        };
+        return { content: [{ type: "text", text: "No indexes found." }], details: { indexes: [] } };
       }
 
       const lines = indexes.map(
@@ -245,13 +220,13 @@ export function registerTools(pi: ExtensionAPI, getConfig: () => SplunkConfig): 
           `${idx.name.padEnd(30)} | ${String(idx.totalEventCount).padStart(12)} events` +
           ` | ${idx.currentDBSizeMB} MB | ${idx.dataType}`
       );
+      const text = [
+        "name                           | total events | size MB | type",
+        "-".repeat(70),
+        ...lines,
+      ].join("\n");
 
-      const text = ["name                           | total events | size MB | type", "-".repeat(70), ...lines].join("\n");
-
-      return {
-        content: [{ type: "text", text }],
-        details: { indexes },
-      };
+      return { content: [{ type: "text", text }], details: { indexes } };
     },
   });
 
@@ -265,11 +240,7 @@ export function registerTools(pi: ExtensionAPI, getConfig: () => SplunkConfig): 
     promptSnippet: "List recent Splunk search jobs",
     parameters: Type.Object({
       count: Type.Optional(
-        Type.Number({
-          description: "Number of jobs to return. Defaults to 20.",
-          minimum: 1,
-          maximum: 100,
-        })
+        Type.Number({ description: "Number of jobs to return. Defaults to 20.", minimum: 1, maximum: 100 })
       ),
     }),
 
@@ -278,10 +249,7 @@ export function registerTools(pi: ExtensionAPI, getConfig: () => SplunkConfig): 
       const jobs = await listJobs(cfg, params.count ?? 20, signal);
 
       if (jobs.length === 0) {
-        return {
-          content: [{ type: "text", text: "No recent jobs found." }],
-          details: { jobs: [] },
-        };
+        return { content: [{ type: "text", text: "No recent jobs found." }], details: { jobs: [] } };
       }
 
       const lines = jobs.map(

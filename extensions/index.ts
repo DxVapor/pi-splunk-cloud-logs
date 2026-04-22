@@ -55,7 +55,6 @@ function buildConfig(persisted?: PersistedConfig): SplunkConfig {
   }
 
   const auth = resolveAuthConfig(runtimeAuth);
-
   return { host, port, auth };
 }
 
@@ -73,7 +72,6 @@ export default function (pi: ExtensionAPI): void {
       }
     }
 
-    // Show status if configured
     const host = runtimeConfig?.host ?? process.env.SPLUNK_HOST;
     if (host) {
       ctx.ui.setStatus("splunk", `Splunk: ${host}`);
@@ -94,9 +92,8 @@ export default function (pi: ExtensionAPI): void {
     handler: async (_args, ctx) => {
       // Host
       const host = await ctx.ui.input(
-        "Splunk Cloud host",
-        runtimeConfig?.host ?? process.env.SPLUNK_HOST ?? "",
-        "e.g. myorg.splunkcloud.com"
+        "Splunk Cloud host (e.g. myorg.splunkcloud.com)",
+        runtimeConfig?.host ?? process.env.SPLUNK_HOST ?? ""
       );
       if (!host) {
         ctx.ui.notify("Configuration cancelled.", "info");
@@ -104,35 +101,30 @@ export default function (pi: ExtensionAPI): void {
       }
 
       const portStr = await ctx.ui.input(
-        "Port",
-        String(runtimeConfig?.port ?? process.env.SPLUNK_PORT ?? "8089"),
-        "Default: 8089"
+        "Management port (default: 8089)",
+        String(runtimeConfig?.port ?? process.env.SPLUNK_PORT ?? "8089")
       );
       const port = Number(portStr) || 8089;
 
-      // Auth method
-      const authKind = await ctx.ui.select<"oauth" | "token">(
-        "Authentication method",
-        [
-          { label: "OAuth 2 client credentials (recommended)", value: "oauth" },
-          { label: "Static bearer token", value: "token" },
-        ]
-      );
-      if (!authKind) {
+      // Auth method — select() takes string[]
+      const AUTH_OAUTH = "OAuth 2 client credentials (recommended)";
+      const AUTH_TOKEN = "Static bearer token";
+      const authChoice = await ctx.ui.select("Authentication method", [AUTH_OAUTH, AUTH_TOKEN]);
+      if (!authChoice) {
         ctx.ui.notify("Configuration cancelled.", "info");
         return;
       }
 
+      const authKind: "oauth" | "token" = authChoice === AUTH_OAUTH ? "oauth" : "token";
+
       if (authKind === "oauth") {
         const clientId = await ctx.ui.input(
-          "Client ID",
-          process.env.SPLUNK_CLIENT_ID ?? "",
-          "OAuth2 client_id from Splunk"
+          "OAuth2 client_id (from Splunk)",
+          process.env.SPLUNK_CLIENT_ID ?? ""
         );
         const clientSecret = await ctx.ui.input(
-          "Client Secret",
-          process.env.SPLUNK_CLIENT_SECRET ?? "",
-          "OAuth2 client_secret (stored in memory only)"
+          "OAuth2 client_secret (stored in memory only)",
+          process.env.SPLUNK_CLIENT_SECRET ?? ""
         );
         if (!clientId || !clientSecret) {
           ctx.ui.notify("Configuration cancelled.", "info");
@@ -141,9 +133,8 @@ export default function (pi: ExtensionAPI): void {
         runtimeAuth = { kind: "oauth", clientId, clientSecret };
       } else {
         const token = await ctx.ui.input(
-          "Bearer token",
-          process.env.SPLUNK_TOKEN ?? "",
-          "Splunk authentication token (stored in memory only)"
+          "Splunk bearer token (stored in memory only)",
+          process.env.SPLUNK_TOKEN ?? ""
         );
         if (!token) {
           ctx.ui.notify("Configuration cancelled.", "info");
@@ -156,7 +147,7 @@ export default function (pi: ExtensionAPI): void {
       runtimeConfig = { host, port, authKind };
       pi.appendEntry(CUSTOM_TYPE, runtimeConfig);
       ctx.ui.setStatus("splunk", `Splunk: ${host}`);
-      ctx.ui.notify(`Splunk configured: ${host}:${port} (${authKind})`, "success");
+      ctx.ui.notify(`Splunk configured: ${host}:${port} (${authKind})`, "info");
     },
   });
 
@@ -181,7 +172,7 @@ export default function (pi: ExtensionAPI): void {
         const info = await testConnection(cfg);
         ctx.ui.notify(
           `Connected! Splunk ${info.version} (build ${info.build}) — ${info.serverName}`,
-          "success"
+          "info"
         );
       } catch (err) {
         ctx.ui.notify(
