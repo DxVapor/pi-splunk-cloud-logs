@@ -1,3 +1,6 @@
+> [!WARNING]
+> **This repository is no longer maintained.** It has been archived and is read-only. No further updates, bug fixes, or support will be provided.
+
 # pi-splunk-cloud-logs
 
 [![npm](https://img.shields.io/npm/v/@dxvapor/pi-splunk-cloud-logs?style=flat-square)](https://www.npmjs.com/package/@dxvapor/pi-splunk-cloud-logs)
